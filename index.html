@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>✨ 오늘의 별자리 운세</title>
+  <style>
+    :root {
+      --bg-top: #04071A;
+      --bg-bottom: #0C1140;
+      --text-main: #EDE9FE;
+      --text-sub: #C4B5FD;
+      --text-muted: #8B93B8;
+      --card-bg: rgba(255,255,255,0.92);
+      --shadow: 0 4px 24px rgba(109,86,180,0.18);
+      --radius: 20px;
+    }
+    /* 흰색 박스 안에서는 어두운 텍스트 */
+    .ranking-wrap, .card { color: #2D1B69; }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: 'Malgun Gothic','맑은 고딕',-apple-system,sans-serif;
+      background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      min-height: 100vh;
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    /* ─── Stars background ─── */
+    #stars {
+      position: fixed; inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .star {
+      position: absolute;
+      background: white;
+      /* 4방향 뾰족 스파클 */
+      clip-path: polygon(50% 0%,52% 47%,100% 50%,52% 53%,50% 100%,48% 53%,0% 50%,48% 47%);
+      animation: twinkle var(--dur,3s) var(--delay,0s) infinite ease-in-out;
+    }
+    @keyframes twinkle {
+      0%,100% {
+        opacity: var(--op-lo,.1);
+        transform: scale(1) rotate(0deg);
+        filter: drop-shadow(0 0 var(--g1,2px) rgba(255,255,255,.5));
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.18) rotate(18deg);
+        filter: drop-shadow(0 0 var(--g2,6px) rgba(255,255,255,.95));
+      }
+    }
+
+    /* ─── Shooting stars ─── */
+    .shooting-star {
+      position: absolute;
+      height: 2px;
+      border-radius: 1px;
+      background: linear-gradient(to left, transparent, rgba(255,255,255,0.95));
+      opacity: 0;
+      pointer-events: none;
+      transform: rotate(-45deg);
+      animation: shoot linear forwards;
+    }
+    @keyframes shoot {
+      0%   { translate: 240px -240px; opacity: 0; }
+      8%   { opacity: 1; }
+      92%  { opacity: 1; }
+      100% { translate: -240px 240px; opacity: 0; }
+    }
+
+    /* ─── Layout ─── */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ─── Header ─── */
+    .header {
+      text-align: center;
+      padding: 36px 0 28px;
+    }
+    .dipper-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .header h1 {
+      font-size: clamp(1.9rem, 5vw, 3.2rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, #7C3AED 0%, #EC4899 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+    .header .date-line {
+      font-size: 1.05rem;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+    .header .sub-line {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* ─── Section title ─── */
+    .section-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ─── Ranking section ─── */
+    .ranking-wrap {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 26px 24px;
+      margin-bottom: 36px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+    .ranking-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 10px;
+    }
+    .r-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 13px;
+      border-radius: 13px;
+      background: rgba(255,255,255,0.7);
+      border-left: 3px solid var(--sign-color, #C4B5FD);
+      transition: transform .18s, box-shadow .18s;
+      cursor: default;
+    }
+    .r-item:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(109,86,180,.14); }
+    .r-badge {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: .85rem;
+      flex-shrink: 0;
+    }
+    .r-badge.rk1 { background:#FFD700; color:#92400E; }
+    .r-badge.rk2 { background:#D1D5DB; color:#374151; }
+    .r-badge.rk3 { background:#CD7F32; color:#fff; }
+    .r-badge.rko { background:#EDE9FE; color:#6B5CA5; }
+    .r-emoji { font-size:1.25rem; flex-shrink:0; }
+    .r-info  { flex:1; min-width:0; }
+    .r-name  { font-weight:700; font-size:.88rem; }
+    .bar-bg  { height:5px; background:#EDE9FE; border-radius:3px; margin-top:4px; overflow:hidden; }
+    .bar-fill{
+      height:100%; border-radius:3px;
+      background: var(--sign-dark, #7C3AED);
+      width:0; transition: width 1.6s cubic-bezier(.22,1,.36,1);
+    }
+    .r-pct   { font-size:.85rem; font-weight:800; color:var(--sign-dark,#7C3AED); flex-shrink:0; min-width:36px; text-align:right; }
+
+    /* ─── Cards grid ─── */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 22px 20px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      border-top: 4px solid var(--sign-color, #C4B5FD);
+      transition: transform .2s, box-shadow .2s;
+      animation: fadeUp .5s ease-out both;
+    }
+    .card:hover { transform: translateY(-5px); box-shadow: 0 10px 36px rgba(109,86,180,.22); }
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(22px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* card header */
+    .c-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .c-sign {
+      display: flex; align-items: center; gap: 11px;
+    }
+    .c-emoji { font-size: 2.4rem; line-height:1; }
+    .c-name  { font-size: 1.15rem; font-weight: 800; }
+    .c-period{ font-size: .78rem; color: var(--text-muted); margin-top:1px; }
+    .c-rank  { text-align: center; }
+    .c-rank-num   { font-size:1.6rem; font-weight:900; color:var(--sign-dark,#7C3AED); line-height:1; }
+    .c-rank-label { font-size:.68rem; color:var(--text-muted); }
+
+    /* percent bar in card */
+    .c-pct-row {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .c-bar-bg {
+      flex:1; height:7px; background:#F3F4F6; border-radius:4px; overflow:hidden;
+    }
+    .c-bar-fill {
+      height:100%; border-radius:4px;
+      background: linear-gradient(90deg, var(--sign-color,#C4B5FD), var(--sign-dark,#7C3AED));
+      width:0; transition: width 1.6s cubic-bezier(.22,1,.36,1);
+    }
+    .c-pct-num {
+      font-weight:800; font-size:1.05rem; color:var(--sign-dark,#7C3AED);
+      min-width:40px; text-align:right;
+    }
+
+    /* fortune text */
+    .c-today {
+      font-size:.88rem; line-height:1.75; color:#374151;
+      background: rgba(237,233,254,.45);
+      border-radius:12px; padding:12px 14px;
+      margin-bottom:14px;
+    }
+
+    /* detail rows */
+    .c-details { display:flex; flex-direction:column; gap:7px; }
+    .d-row {
+      display:flex; gap:8px; align-items:flex-start;
+      font-size:.83rem;
+    }
+    .d-label {
+      font-weight:700;
+      color: var(--sign-dark,#7C3AED);
+      min-width:76px; flex-shrink:0;
+      display:flex; align-items:center; gap:3px;
+    }
+    .d-val { color:#4B5563; line-height:1.55; }
+    .swatch {
+      display:inline-block; width:13px; height:13px;
+      border-radius:3px; vertical-align:middle;
+      margin-right:4px; border:1px solid rgba(0,0,0,.1);
+      flex-shrink:0;
+    }
+
+    /* ─── State views ─── */
+    .state-view {
+      text-align:center; padding:80px 20px;
+      color:var(--text-sub);
+    }
+    .spinner {
+      width:46px; height:46px;
+      border:4px solid #E5E7EB;
+      border-top:4px solid #7C3AED;
+      border-radius:50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 14px;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* ─── Footer ─── */
+    footer {
+      text-align:center; padding:24px;
+      color:var(--text-muted); font-size:.82rem;
+    }
+
+    /* ─── Responsive ─── */
+    @media (max-width:600px) {
+      .cards-grid    { grid-template-columns:1fr; }
+      .ranking-grid  { grid-template-columns:1fr; }
+      .ranking-wrap  { padding:20px 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<div class="container">
+  <!-- Header -->
+  <header class="header">
+    <div class="dipper-wrap">
+      <!-- 북두칠성 Big Dipper SVG -->
+      <svg width="340" height="160" viewBox="0 0 340 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="북두칠성">
+        <!-- Connecting lines -->
+        <g stroke="rgba(255,255,255,0.75)" stroke-width="1.4" stroke-linecap="round" opacity=".8">
+          <!-- Handle: Alkaid→Mizar→Alioth→Megrez -->
+          <line x1="38"  y1="52"  x2="92"  y2="68"/>
+          <line x1="92"  y1="68"  x2="146" y2="76"/>
+          <line x1="146" y1="76"  x2="192" y2="70"/>
+          <!-- Bowl: Megrez→Dubhe→Merak→Phecda→Megrez -->
+          <line x1="192" y1="70"  x2="258" y2="58"/>
+          <line x1="258" y1="58"  x2="264" y2="118"/>
+          <line x1="264" y1="118" x2="198" y2="124"/>
+          <line x1="198" y1="124" x2="192" y2="70"/>
+        </g>
+        <!-- Glow halos -->
+        <g fill="rgba(255,255,255,0.25)" opacity=".8">
+          <circle cx="38"  cy="52"  r="9"/>
+          <circle cx="92"  cy="68"  r="9"/>
+          <circle cx="146" cy="76"  r="9"/>
+          <circle cx="192" cy="70"  r="8"/>
+          <circle cx="258" cy="58"  r="9"/>
+          <circle cx="264" cy="118" r="9"/>
+          <circle cx="198" cy="124" r="8"/>
+        </g>
+        <!-- Star cores -->
+        <g fill="white">
+          <circle cx="38"  cy="52"  r="5"/>
+          <circle cx="92"  cy="68"  r="5"/>
+          <circle cx="146" cy="76"  r="5"/>
+          <circle cx="192" cy="70"  r="4.5"/>
+          <circle cx="258" cy="58"  r="5"/>
+          <circle cx="264" cy="118" r="5"/>
+          <circle cx="198" cy="124" r="4.5"/>
+        </g>
+        <!-- Labels -->
+        <g fill="rgba(255,255,255,0.65)" font-size="9.5" font-family="Malgun Gothic,sans-serif" text-anchor="middle">
+          <text x="38"  y="42">알카이드</text>
+          <text x="92"  y="57">미자르</text>
+          <text x="146" y="65">알리오트</text>
+          <text x="175" y="58">메그레즈</text>
+          <text x="268" y="46">두베</text>
+          <text x="278" y="132">메라크</text>
+          <text x="188" y="140">페크다</text>
+        </g>
+      </svg>
+    </div>
+    <h1>✨ 오늘의 별자리 운세</h1>
+    <p class="date-line" id="date-line">로딩 중…</p>
+    <p class="sub-line">북두칠성의 기운으로 알아보는 오늘의 운세</p>
+  </header>
+
+  <!-- Loading -->
+  <div id="view-loading" class="state-view">
+    <div class="spinner"></div>
+    <p>운세를 불러오는 중…</p>
+  </div>
+
+  <!-- No data -->
+  <div id="view-empty" class="state-view" style="display:none">
+    <p style="font-size:2rem;margin-bottom:12px">🔮</p>
+    <p style="font-weight:700;font-size:1.1rem">아직 오늘의 운세가 없습니다</p>
+    <p style="font-size:.9rem;color:var(--text-muted);margin-top:6px">GitHub Actions 첫 실행 후 데이터가 생성됩니다.</p>
+  </div>
+
+  <!-- Error -->
+  <div id="view-error" class="state-view" style="display:none">
+    <p style="font-size:2rem;margin-bottom:12px">😢</p>
+    <p style="color:#EF4444;font-weight:700">운세 데이터를 불러오지 못했습니다</p>
+    <p style="font-size:.85rem;color:var(--text-muted);margin-top:6px">잠시 후 다시 시도해주세요.</p>
+  </div>
+
+  <!-- Main content -->
+  <div id="view-content" style="display:none">
+    <!-- Ranking -->
+    <section>
+      <h2 class="section-title">🏆 오늘의 운세 순위</h2>
+      <div class="ranking-wrap">
+        <div class="ranking-grid" id="ranking-grid"></div>
+      </div>
+    </section>
+
+    <!-- Cards -->
+    <section>
+      <h2 class="section-title">🔮 별자리별 상세 운세</h2>
+      <div class="cards-grid" id="cards-grid"></div>
+    </section>
+  </div>
+
+  <footer>✨ Powered by Claude AI &nbsp;·&nbsp; 매일 오전 7시(KST) 자동 업데이트</footer>
+</div>
+
+<!-- generate.py가 아래 태그 안에 데이터를 주입합니다 -->
+<script id="__inline_data__"></script>
+
+<script>
+  /* ── Sign color palette (pastel light / accent dark) ── */
+  const COLORS = {
+    aries:       ['#FFB5BA','#DC2626'],
+    taurus:      ['#B5FFD0','#059669'],
+    gemini:      ['#FFFAB5','#B45309'],
+    cancer:      ['#B5D8FF','#2563EB'],
+    leo:         ['#FFD9B5','#D97706'],
+    virgo:       ['#E8D5B7','#92400E'],
+    libra:       ['#FFB5E8','#DB2777'],
+    scorpio:     ['#C4B5FD','#7C3AED'],
+    sagittarius: ['#B5EEFF','#0284C7'],
+    capricorn:   ['#C5D5B5','#4D7C0F'],
+    aquarius:    ['#B5F5FF','#0891B2'],
+    pisces:      ['#DDB5FF','#7C3AED'],
+  };
+
+  /* ── HTML escape ── */
+  function esc(s){ const d=document.createElement('div'); d.textContent=String(s||''); return d.innerHTML; }
+
+  /* ── Extract #RRGGBB from lucky_color string ── */
+  function parseHex(s){ const m=(s||'').match(/#[0-9A-Fa-f]{6}/); return m?m[0]:null; }
+  function stripHex(s){ return (s||'').replace(/#[0-9A-Fa-f]{6}/,'').trim(); }
+
+  /* ── Rank badge class ── */
+  function badgeClass(r){ return r===1?'rk1':r===2?'rk2':r===3?'rk3':'rko'; }
+
+  /* ── Render ranking ── */
+  function renderRanking(list){
+    const sorted=[...list].sort((a,b)=>a.rank-b.rank);
+    document.getElementById('ranking-grid').innerHTML=sorted.map(h=>{
+      const [cl,cd]=COLORS[h.id]||['#E5E7EB','#6B7280'];
+      return `<div class="r-item" style="--sign-color:${cl};--sign-dark:${cd}">
+        <div class="r-badge ${badgeClass(h.rank)}">${esc(h.rank)}</div>
+        <div class="r-emoji">${esc(h.emoji)}</div>
+        <div class="r-info">
+          <div class="r-name">${esc(h.name)}</div>
+          <div class="bar-bg"><div class="bar-fill" data-w="${esc(h.percent)}" style="background:${cd}"></div></div>
+        </div>
+        <div class="r-pct">${esc(h.percent)}%</div>
+      </div>`;
+    }).join('');
+  }
+
+  /* ── Render cards (sorted by rank — best first) ── */
+  function renderCards(list){
+    document.getElementById('cards-grid').innerHTML=list.map((h,i)=>{
+      const [cl,cd]=COLORS[h.id]||['#E5E7EB','#6B7280'];
+      const hex=parseHex(h.lucky_color);
+      const colorLabel=stripHex(h.lucky_color)||h.lucky_color||'';
+      const swatch=hex?`<span class="swatch" style="background:${hex}"></span>`:'';
+      return `<div class="card" style="--sign-color:${cl};--sign-dark:${cd};animation-delay:${i*0.045}s">
+        <div class="c-head">
+          <div class="c-sign">
+            <div class="c-emoji">${esc(h.emoji)}</div>
+            <div>
+              <div class="c-name">${esc(h.name)}</div>
+              <div class="c-period">${esc(h.period)}</div>
+            </div>
+          </div>
+          <div class="c-rank">
+            <div class="c-rank-num">${esc(h.rank)}위</div>
+            <div class="c-rank-label">오늘 순위</div>
+          </div>
+        </div>
+        <div class="c-pct-row">
+          <div class="c-bar-bg"><div class="c-bar-fill" data-w="${esc(h.percent)}"></div></div>
+          <div class="c-pct-num">${esc(h.percent)}%</div>
+        </div>
+        <div class="c-today">${esc(h.today)}</div>
+        <div class="c-details">
+          <div class="d-row"><div class="d-label">💡 핵심</div><div class="d-val">${esc(h.key_point)}</div></div>
+          <div class="d-row"><div class="d-label">⚠️ 주의</div><div class="d-val">${esc(h.avoid)}</div></div>
+          <div class="d-row"><div class="d-label">🎨 행운색</div><div class="d-val">${swatch}${esc(colorLabel)}</div></div>
+          <div class="d-row"><div class="d-label">🍀 아이템</div><div class="d-val">${esc(h.lucky_item)}</div></div>
+          <div class="d-row"><div class="d-label">🌟 태도</div><div class="d-val">${esc(h.attitude)}</div></div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  /* ── Animate bars after render ── */
+  function animateBars(){
+    requestAnimationFrame(()=>{
+      document.querySelectorAll('[data-w]').forEach(el=>{
+        el.style.width=el.dataset.w+'%';
+      });
+    });
+  }
+
+  /* ── Generate twinkling stars with glow ── */
+  function makeStars(){
+    const c=document.getElementById('stars');
+    // 작은 스파클 45개 (4~10px)
+    for(let i=0;i<45;i++){
+      const s=document.createElement('div'); s.className='star';
+      const sz=4+Math.random()*6;
+      const g1=1+Math.random()*2;
+      s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;`
+        +`--g1:${g1}px;--g2:${g1*3}px;--dur:${2.5+Math.random()*3}s;--delay:${Math.random()*7}s;--op-lo:.1;`;
+      c.appendChild(s);
+    }
+    // 중간 스파클 18개 (10~20px)
+    for(let i=0;i<18;i++){
+      const s=document.createElement('div'); s.className='star';
+      const sz=10+Math.random()*10;
+      const g1=2+Math.random()*3;
+      s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;`
+        +`--g1:${g1}px;--g2:${g1*3}px;--dur:${2+Math.random()*2.5}s;--delay:${Math.random()*5}s;--op-lo:.25;`;
+      c.appendChild(s);
+    }
+    // 밝은 큰 스파클 7개 (18~30px)
+    for(let i=0;i<7;i++){
+      const s=document.createElement('div'); s.className='star';
+      const sz=18+Math.random()*12;
+      const g1=5+Math.random()*5;
+      s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;`
+        +`--g1:${g1}px;--g2:${g1*3}px;--dur:${3+Math.random()*2}s;--delay:${Math.random()*4}s;--op-lo:.45;`;
+      c.appendChild(s);
+    }
+  }
+
+  /* ── Shooting stars ── */
+  function spawnShootingStar(){
+    const el=document.createElement('div');
+    el.className='shooting-star';
+    el.style.cssText=`width:${70+Math.random()*90}px;`
+      +`left:${15+Math.random()*65}%;top:${8+Math.random()*55}%;`
+      +`animation-duration:${0.7+Math.random()*0.8}s;`;
+    document.getElementById('stars').appendChild(el);
+    el.addEventListener('animationend',()=>el.remove(),{once:true});
+  }
+  function scheduleShoot(){
+    setTimeout(()=>{ spawnShootingStar(); scheduleShoot(); }, 1500+Math.random()*3000);
+  }
+
+  /* ── Main ── */
+  async function init(){
+    makeStars();
+    scheduleShoot();
+    try{
+      // 인라인 데이터(generate.py가 심은 경우) 우선, 없으면 fetch
+      let data = window.__HOROSCOPE__;
+      if(!data){
+        const res=await fetch('horoscope.json?t='+Date.now());
+        if(!res.ok) throw new Error('HTTP '+res.status);
+        data=await res.json();
+      }
+
+      document.getElementById('view-loading').style.display='none';
+
+      if(!data.horoscopes||!data.horoscopes.length){
+        document.getElementById('view-empty').style.display='block';
+        return;
+      }
+
+      document.getElementById('date-line').textContent=data.date||'';
+      document.getElementById('view-content').style.display='block';
+
+      renderRanking(data.horoscopes);
+      renderCards(data.horoscopes);
+      setTimeout(animateBars, 120);
+    }catch(e){
+      console.error(e);
+      document.getElementById('view-loading').style.display='none';
+      document.getElementById('view-error').style.display='block';
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
